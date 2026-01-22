@@ -1,0 +1,40 @@
+{
+  "title": "Smart Storage AI - Overview",
+  "panels": [
+    {
+      "title": "GPU Temperature",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "avg(DCGM_FI_DEV_GPU_TEMP) by (gpu)" }
+      ]
+    },
+    {
+      "title": "GPU Memory Usage",
+      "type": "gauge",
+      "targets": [
+        { "expr": "sum(DCGM_FI_DEV_FB_USED) / sum(DCGM_FI_DEV_FB_TOTAL) * 100" }
+      ]
+    },
+    {
+      "title": "API Request Rate (RPS)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "rate(http_requests_total[1m])" }
+      ]
+    },
+    {
+      "title": "API Latency (P95)",
+      "type": "timeseries",
+      "targets": [
+        { "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))" }
+      ]
+    },
+    {
+      "title": "Active Celery Tasks",
+      "type": "stat",
+      "targets": [
+        { "expr": "celery_tasks_active_count" } 
+      ]
+    }
+  ]
+}

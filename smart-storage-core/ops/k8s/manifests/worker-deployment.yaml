@@ -1,0 +1,74 @@
+# --- DEPLOYMENT 1: OCR WORKER (GPU) ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-ocr
+  namespace: smart-storage
+spec:
+  replicas: 1 # Scale this based on GPU availability
+  selector:
+    matchLabels:
+      app: worker-ocr
+  template:
+    metadata:
+      labels:
+        app: worker-ocr
+    spec:
+      containers:
+      - name: worker
+        image: smart-storage-backend:latest
+        # Consume from 'ocr_queue' and 'default'
+        command: ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "ocr_queue,default", "--loglevel=info", "--pool=solos"]
+        resources:
+          requests:
+            cpu: "2"
+            memory: "4Gi"
+          limits:
+            memory: "8Gi"
+            # nvidia.com/gpu: 1 # Enable in Prod
+        env:
+        - name: REDIS_URL
+          value: "redis://:SecureRedis123!@redis-master.smart-storage.svc.cluster.local:6379/0"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: backend-secrets
+              key: database_url
+
+---
+# --- DEPLOYMENT 2: VECTOR WORKER (CPU/RAM) ---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker-vector
+  namespace: smart-storage
+spec:
+  replicas: 2 # Scale this higher as it is CPU/RAM bound
+  selector:
+    matchLabels:
+      app: worker-vector
+  template:
+    metadata:
+      labels:
+        app: worker-vector
+    spec:
+      containers:
+      - name: worker
+        image: smart-storage-backend:latest
+        # Consume from 'vector_queue'
+        command: ["celery", "-A", "app.worker.celery_app", "worker", "-Q", "vector_queue", "--loglevel=info", "--pool=threads"]
+        resources:
+          requests:
+            cpu: "1"
+            memory: "2Gi"
+          limits:
+            cpu: "2"
+            memory: "4Gi"
+        env:
+        - name: REDIS_URL
+          value: "redis://:SecureRedis123!@redis-master.smart-storage.svc.cluster.local:6379/0"
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: backend-secrets
+              key: database_url

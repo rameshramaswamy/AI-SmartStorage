@@ -1,0 +1,18 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: backend-api-monitor
+  namespace: monitoring # Must be where Prometheus is running, or labeled to be found
+  labels:
+    release: prometheus # Matches the 'kube-prometheus' release selector
+spec:
+  selector:
+    matchLabels:
+      app: backend-api # Matches our Backend Service
+  namespaceSelector:
+    matchNames:
+      - smart-storage # Where our Backend lives
+  endpoints:
+  - port: http # Named port in Service definition
+    path: /metrics
+    interval: 15s

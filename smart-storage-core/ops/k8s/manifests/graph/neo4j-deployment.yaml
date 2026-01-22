@@ -1,0 +1,64 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: neo4j
+  namespace: smart-storage
+  labels:
+    app: neo4j
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: neo4j
+  template:
+    metadata:
+      labels:
+        app: neo4j
+    spec:
+      containers:
+      - name: neo4j
+        image: neo4j:5.16.0-community
+        imagePullPolicy: IfNotPresent
+        ports:
+        - containerPort: 7474 # HTTP (Browser)
+          name: http
+        - containerPort: 7687 # Bolt (Driver)
+          name: bolt
+        env:
+        - name: NEO4J_AUTH
+          value: "neo4j/SecureGraph123!" # In prod, use Secret
+        - name: NEO4J_dbms_memory_heap_initial__size
+          value: "1G"
+        - name: NEO4J_dbms_memory_heap_max__size
+          value: "2G"
+        resources:
+          requests:
+            memory: "1Gi"
+            cpu: "500m"
+          limits:
+            memory: "3Gi"
+        volumeMounts:
+        - name: neo4j-data
+          mountPath: /data
+      volumes:
+      - name: neo4j-data
+        emptyDir: {} # For persistence on bare metal, use hostPath or PVC
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: neo4j
+  namespace: smart-storage
+spec:
+  selector:
+    app: neo4j
+  ports:
+    - protocol: TCP
+      port: 7474
+      targetPort: 7474
+      name: http
+    - protocol: TCP
+      port: 7687
+      targetPort: 7687
+      name: bolt
+  type: ClusterIP
